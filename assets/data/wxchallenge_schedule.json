@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "source": "https://www.wxchallenge.com/schedule.php",
- "fetched": "2026-11-09T12:29:29Z",
+ "fetched": "2026-11-30T12:31:11Z",
  "fallback_station": "KBOS",
  "periods": [
   {
@@ -37,9 +37,9 @@
    "tournament": false
   },
   {
-   "city": null,
-   "station": null,
-   "climo": null,
+   "city": "Cleveland, OH",
+   "station": "KCLE",
+   "climo": "46/33/18/0.11",
    "start": "2026-11-30",
    "end": "2026-12-14",
    "tournament": false
