@@ -49,7 +49,9 @@ and says this next to the forecasts.
 
 **Secret:** `HF_TOKEN`, the same one the WeatherNext 3 job uses.
 
-Local test, with nothing uploaded. Linux, Python 3.12, `pip install -r requirements.txt`, and the three checkpoints
-from `hf download allenai/vernier --include "<name>/*" --local-dir ~/models`:
+Local test, with nothing uploaded. Linux, Python 3.12, `pip install -r requirements.txt`, Vernier installed
+editable from a clone at `VERNIER_COMMIT` (`pip install -e "Vernier[hrrr]"`; a non-editable install leaves out
+`vernier/data/hrrr_grid.yaml` and Searchlight fails on import), and the three checkpoints from
+`hf download allenai/vernier --include "<name>/*" --local-dir ~/models` (one `--include` per call):
 
     VERNIER_MEMBERS=4 python run_vernier.py --models ~/models --station KCLE --run 2026120718 --dry-run --out /tmp/vt --max-leads 3

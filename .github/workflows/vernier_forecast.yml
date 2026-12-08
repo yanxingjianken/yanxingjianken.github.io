@@ -57,7 +57,13 @@ jobs:
           python pipelines/vernier/run_vernier.py --plan $FORCE
       - name: Install Vernier (CPU)
         if: steps.plan.outputs.todo == 'true'
-        run: pip install -q -r pipelines/vernier/requirements.txt
+        run: |
+          COMMIT=$(grep -oP '^VERNIER_COMMIT = "\K[0-9a-f]+' pipelines/vernier/run_vernier.py)
+          git clone -q --filter=blob:none https://github.com/allenai/Vernier "$RUNNER_TEMP/Vernier"
+          git -C "$RUNNER_TEMP/Vernier" checkout -q "$COMMIT"
+          pip install -q -r pipelines/vernier/requirements.txt
+          pip install -q -e "$RUNNER_TEMP/Vernier[hrrr]" --extra-index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch, vernier.inference.data; print('torch', torch.__version__)"
       - name: Download weights
         if: steps.plan.outputs.todo == 'true'
         run: |
