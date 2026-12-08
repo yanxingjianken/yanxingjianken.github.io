@@ -68,4 +68,4 @@ There's also support available from the [988](https://988lifeline.org/) center (
 
 
 
-Last Updated: November 2026
+Last Updated: December 2026
