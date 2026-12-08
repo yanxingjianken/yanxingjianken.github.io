@@ -69,6 +69,7 @@ author_profile: false
   .wx .wx-gate-row input[type=password] { width: 210px; max-width: 100%; height: 24px; box-sizing: border-box; }
   .wx .wx-legal { font-family: Helvetica, Arial, sans-serif; font-size: 7.5pt; color: #444; margin: 2px 0 6px 0; max-width: 900px; }
   .wx .wx-legal button { font-size: 7.5pt; padding: 0 6px; height: 18px; }
+  .wx #wx-vn [hidden] { display: none !important; }
 </style>
 
 <div class="jn wx" id="wx-app">
@@ -179,6 +180,27 @@ author_profile: false
     </figure>
   </div>
 
+  <!-- ------------------------------------------------------------ 4. Vernier -->
+  <div class="wx-sec" id="wx-vn">
+    <h2>4. Vernier: 100-m machine-learning forecast at the station</h2>
+    <div class="jn-controls" id="wx-vnctl" hidden>
+      <div class="jn-ctl"><label for="wx-vnrun">Vernier run (HRRR cycle &rarr; forecast day)</label><select id="wx-vnrun"></select></div>
+    </div>
+    <div class="jn-status" id="wx-vnstatus"></div>
+    <div id="wx-vnbody" hidden>
+      <div class="wx-chartsel" id="wx-vnsel"><button data-chart="t2m" aria-pressed="true">2-m T &amp; T<sub>d</sub></button><button data-chart="wind">10-m wind</button></div>
+      <figure class="jn-fig">
+        <div class="jn-fig-title" id="wx-vntitle"></div>
+        <div class="wx-plot" id="wx-vnts"><svg></svg></div>
+        <div class="wx-legend" id="wx-vnlegend"></div>
+        <figcaption id="wx-vncap"></figcaption>
+      </figure>
+      <div class="jn-tabcap" id="wx-vntabcap"></div>
+      <div class="jn-tablewrap"><table class="jn-table" id="wx-vntab"><thead><tr><th>Source</th><th class="num">Max T (&deg;F)</th><th class="num">Min T (&deg;F)</th><th class="num">Max wind (kt)</th><th class="num">Precip (in)</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="wx-legal" id="wx-vnlegal">Vernier &copy; Allen Institute for AI (Ai2): <a href="https://arxiv.org/abs/2611.39922">paper</a>, <a href="https://github.com/allenai/Vernier">code</a>, <a href="https://huggingface.co/allenai/vernier">weights</a>, released under the <a href="https://github.com/allenai/Vernier/blob/main/LICENSE">OlmoEarth Artifact License</a>. Ai2 describes Vernier as a research model, not an operational forecast product. The forecasts here are run by this page, not by Ai2.</div>
+  </div>
+
   <details>
     <summary class="jn-small">Method notes and sources</summary>
     <div class="jn-note">
@@ -187,6 +209,7 @@ author_profile: false
       <p><b>Statistical guidance</b> from the IEM MOS archive (<code>api/1/mos.json</code>): GFS MOS (MAV, 00/06/12/18 UTC) and the National Blend of Models text bulletins NBS (short range, 3-hourly to 72 h, 00/06/12/18 UTC) and NBE (extended, 00/12 UTC). The page uses the bulletin issued at or before the selected model run. Red diamonds mark the daily maximum and minimum (MOS N/X, NBM TXN); NBM precipitation amounts (6-h Q06, 12-h Q12, hundredths of an inch) are summed over each 06&ndash;06 UTC day. <b>NBM gridded</b> forecasts (2.5 km; hourly output from the runs at 00, 03, &hellip;, 21 UTC that Open-Meteo archives; surface variables only, so no time&ndash;height sections) come from Open-Meteo. <b>Observations:</b> IEM ASOS/METAR archive (routine and special reports). The stochastic-wind ensemble of the original site is server-side and is not reproduced. The NAM model and NAM MOS (MET) were discontinued on 3 Nov 2026 (RRFS replaced the NAM) and have been removed.</p>
       <p><b>Observed imagery</b> (past only; satellites provide no forecasts): GOES-East or GOES-West Advanced Baseline Imager (whichever views the station better; clean infrared band 13, red visible band 2, GeoColor and air-mass RGB) and the GPM IMERG Early Run 30-min precipitation rate, both served by NASA GIBS, whose time domains decide which frames the slider offers; and the NEXRAD base-reflectivity composite over the contiguous US from the Iowa Environmental Mesonet. Images are requested in latitude&ndash;longitude coordinates for exactly the map box, so they overlay the coastlines without resampling. Colour bars use the providers&rsquo; own colour tables.</p>
       <p><b>WeatherNext 3</b> (Google DeepMind; team members only): an experimental machine-learning ensemble of 64 members, run every 6 h to 15 days. The page uses Google&rsquo;s precomputed ensemble statistics (mean, 10th and 90th percentiles): station-calibrated 2-m temperature and dew point (0.05&deg;), and 10-m wind, hourly precipitation (the model&rsquo;s own and a version calibrated to NASA&rsquo;s IMERG satellite estimate), sea-level pressure and cloud cover (0.1&deg;), interpolated bilinearly to the station hourly to 48 h; and maps every 6 h to 240 h on a 0.1&deg; window over the US. Google&rsquo;s terms allow live forecasts to be shared only with named people, so every file is encrypted (AES-256-GCM, key derived from the team passcode) and decrypted in your browser. Pressure levels are not used because Google charges the downloader for that part of the dataset. WeatherNext 3 forecasts weather variables, not satellite images; its cloud-cover fields are the closest it comes to a satellite view. Not an official forecast.</p>
+      <p><b>Vernier</b> (Allen Institute for AI, section 4): a transformer that corrects the 3-km HRRR forecast to a 100-m grid, trained on hourly observations from about 60,000 stations (NOAA MADIS and ISD, 2017&ndash;2025) and on 100-m terrain and OlmoEarth land-surface embeddings. It forecasts 2-m temperature, 2-m dew point and 10-m wind each hour; it does not forecast precipitation or gusts, and it covers only the HRRR domain (the contiguous US). A GitHub Actions job runs it on CPU for the WxChallenge city after each 06, 12 and 18 UTC HRRR cycle, for every hour of the forecast day that follows the next 00 UTC deadline: Vernier-Det (one forecast) and Vernier-Prob (32 members, 16 from each of the two checkpoints the paper uses operationally). The model runs on a 14.4 km square centred on the station, and the page shows the 100-m pixel nearest the station. Each member keeps the same random draw for the whole day, so the daily maximum, minimum and peak wind are computed member by member. The terrain and embedding layers come from Ai2&rsquo;s data release, the weights from Hugging Face (<code>allenai/vernier</code>) and HRRR from NOAA&rsquo;s archive on AWS; the results are stored in the Hugging Face dataset <code>yanxingjianken/nh-forecast-6hourly</code> (<code>vernier/</code>).</p>
       <p><b>Surface level:</b> 2-m temperature and dew point (&deg;F), 10-m wind (kt), mean-sea-level pressure (hPa) and precipitation accumulated over the 6 h ending at the valid time (in; GFS 6-h bucket, ECMWF difference of run totals).</p>
       <p><b>Grid panel models:</b> GFS (NOAA), AIFS and IFS (ECMWF) and GDPS (ECCC, the Canadian global model, 00/12 UTC runs; contains information licensed under the Data Server End-use Licence of Environment and Climate Change Canada) are global; HRRR (NOAA, 3 km, to 48 h) and NBM (2.5 km, surface fields only, to 72 h) cover the US and are interpolated from their Lambert-conformal grids to a 0.05&deg; latitude&ndash;longitude grid, with HRRR winds rotated to true north.</p>
       <p><b>Grid panel:</b> fields from the 6-hourly GFS / AIFS / IFS / GDPS / HRRR / NBM dataset behind the <a href="{{ base_path }}/blocking-plots/nh-forecast/">Northern Hemisphere viewer</a> (0.25&deg; CONUS window, 0.5&deg; elsewhere). The four surrounding 0.25&deg; grid points are exact model grid nodes; for HRRR/RRFS the 3-km Lambert-conformal cell nodes around the station are drawn from the published grid definition (no field values). <b>Competition city:</b> from wxchallenge.com, refreshed weekly; fallback KBOS.</p>
@@ -601,6 +624,7 @@ author_profile: false
     opts = opts || {};
     var seq = ++S.seq;
     var st = S.station; if (!st) return;
+    if (VN.st !== st.icao) loadVernier();
     var init = opts.latest ? null : selectedInit();
     status('wx-status', 'loading ' + MODELS[S.model].label + ' for ' + st.icao + '…');
     try {
@@ -1463,6 +1487,132 @@ author_profile: false
   }
 
   /* ================================================================ UI wiring */
+  /* ================================================================ 4. Vernier (Ai2), run by .github/workflows/vernier_forecast.yml */
+  var VN_BASE = HF_BASE + '/vernier';
+  var VN = {idx: null, st: null, run: null, data: null, obs: null, chart: 't2m', seq: 0};
+  var VNC = {ens: '#000000', td: '#4d4d4d', det: '#b2182b', hrrr: '#999999'};
+  function vnFmtRun(rid, day) {   /* "HRRR 18 UTC 7 Dec -> 8 Dec 06Z-9 Dec 06Z" */
+    var i = new Date(Date.UTC(+rid.slice(0, 4), +rid.slice(4, 6) - 1, +rid.slice(6, 8), +rid.slice(8, 10)));
+    var d = day || new Date(Date.UTC(i.getUTCFullYear(), i.getUTCMonth(), i.getUTCDate() + 1, 6));
+    return 'HRRR ' + pad(i.getUTCHours()) + ' UTC ' + i.getUTCDate() + ' ' + MON[i.getUTCMonth()] + ' → ' + fmtTick(d) + '–' + fmtTick(new Date(d.getTime() + 24 * 3.6e6));
+  }
+  function vnShow(on) { $('wx-vnbody').hidden = !on; $('wx-vnctl').hidden = !on; }
+  async function loadVernier(keepRun) {
+    var seq = ++VN.seq, st = S.station; if (!st) return;
+    if (!keepRun) VN.run = null;
+    VN.st = st.icao;
+    try { VN.idx = await getJSON(VN_BASE + '/index.json?v=' + Math.floor(Date.now() / 6e5), {cache: 'no-cache'}); }
+    catch (e) { if (seq !== VN.seq) return; vnShow(false); $('wx-vnrun').innerHTML = ''; status('wx-vnstatus', 'Vernier forecasts are not available yet (' + e.message + ').', true); return; }
+    if (seq !== VN.seq) return;
+    var ent = (VN.idx.stations || {})[st.icao], sel = $('wx-vnrun');
+    if (!ent || !ent.runs || !ent.runs.length) {
+      vnShow(false); sel.innerHTML = '';
+      var have = Object.keys(VN.idx.stations || {}).filter(function (k) { return (VN.idx.stations[k].runs || []).length; });
+      var latest = VN.idx.latest && VN.idx.latest.station;
+      $('wx-vnstatus').className = 'jn-status';
+      $('wx-vnstatus').innerHTML = 'No Vernier forecast for ' + st.icao + '. Vernier runs only for the WxChallenge city, and only inside the HRRR domain (the contiguous US; not Alaska or Hawaii).' +
+        (latest ? ' <button type="button" id="wx-vngo">Show ' + latest + ' (' + (VN.idx.stations[latest].name || '') + ')</button>' : '') + (have.length > 1 ? ' Also available: ' + have.filter(function (k) { return k !== latest; }).join(', ') + '.' : '');
+      var b = $('wx-vngo'); if (b) b.addEventListener('click', function () { if (setStation(latest)) loadAll({latest: true}); });
+      return;
+    }
+    sel.innerHTML = ent.runs.map(function (r) { return '<option value="' + r + '">' + vnFmtRun(r) + '</option>'; }).join('');
+    if (!VN.run || ent.runs.indexOf(VN.run) < 0) VN.run = ent.runs[0];
+    sel.value = VN.run; $('wx-vnctl').hidden = false;
+    status('wx-vnstatus', 'loading Vernier ' + st.icao + ' ' + VN.run + '…');
+    try {
+      var d = await getJSON(VN_BASE + '/' + VN.idx.path.replace(/^vernier\//, '').replace('{station}', st.icao).replace('{run}', VN.run));
+      if (seq !== VN.seq) return;
+      d.t = d.times.map(function (s) { return new Date(s); });   /* ISO strings like 2026-12-08T06:00Z */
+      d.dayStart = new Date(d.day.start); d.dayEnd = new Date(d.day.end); d.initT = new Date(d.init);
+      VN.data = d; VN.obs = null;
+      sel.options[sel.selectedIndex].textContent = vnFmtRun(d.run, d.dayStart);
+      status('wx-vnstatus', ''); vnShow(true); drawVN(); drawVNTable();
+      if (new Date() > d.dayStart) {   /* observations for the forecast day, when it has begun */
+        loadObs(st, new Date(d.dayStart.getTime() - 3.6e6), new Date(Math.min(Date.now(), d.dayEnd.getTime()))).then(function (o) {
+          if (seq !== VN.seq) return; VN.obs = o; drawVN(); drawVNTable();
+        }).catch(function () {});
+      }
+    } catch (e) { if (seq !== VN.seq) return; vnShow(false); status('wx-vnstatus', 'Could not load the Vernier run ' + VN.run + ' for ' + st.icao + ': ' + e.message, true); }
+  }
+  function vnSeries(d, key) {   /* rows {t, mean, lo, hi, det, hrrr} for one variable */
+    return d.t.map(function (t, i) { return {t: t, mean: d.ens[key].mean[i], lo: d.ens[key].p10[i], hi: d.ens[key].p90[i], det: d.det[key][i], hrrr: d.hrrr[key][i]}; });
+  }
+  function drawVN() {
+    var d = VN.data, box = $('wx-vnts'), svg = d3.select(box).select('svg'); svg.selectAll('*').remove();
+    Array.from(box.querySelectorAll('.wx-hover')).forEach(function (n) { n.remove(); });
+    if (!d || $('wx-vnbody').hidden) return;
+    var W = Math.max(320, box.clientWidth - 2), H = 280; svg.attr('width', W).attr('height', H).attr('viewBox', '0 0 ' + W + ' ' + H).style('font-family', 'Helvetica, Arial, sans-serif').style('font-size', '8pt');
+    var m = {l: 46, r: 14, t: 12, b: 34}, wind = VN.chart === 'wind';
+    var t0 = d.t[0], t1 = d.t[d.t.length - 1];
+    var x = d3.scaleUtc().domain([t0, t1]).range([m.l, W - m.r]);
+    var groups = wind ? [{key: 'ws', name: '10-m wind', color: VNC.ens}] : [{key: 't', name: '2-m T', color: VNC.ens}, {key: 'td', name: '2-m dew point', color: VNC.td, dash: '4,2'}];
+    var obs = (VN.obs || []).filter(function (o) { return o.t >= t0 && o.t <= t1; });
+    var obsS = wind ? [{name: 'observed sustained wind', key: 'wspd', color: C.obs}] : [{name: 'observed T', key: 't2m', color: C.obs}, {name: 'observed dew point', key: 'td2m', color: C.obs2}];
+    var all = [];
+    groups.forEach(function (g) { vnSeries(d, g.key).forEach(function (r) { [r.lo, r.hi, r.det, r.hrrr, r.mean].forEach(function (v) { if (v != null) all.push(v); }); }); });
+    obsS.forEach(function (s) { obs.forEach(function (o) { if (o[s.key] != null) all.push(o[s.key]); }); });
+    var lo = wind ? 0 : d3.min(all) - 3, hi = d3.max(all) + (wind ? 2 : 3);
+    var y = d3.scaleLinear().domain([lo, hi]).nice().range([H - m.b, m.t]);
+    var g = svg.append('g');
+    [d.dayStart, d.dayEnd].forEach(function (t) { g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', C.day).attr('stroke-width', 0.8).attr('stroke-dasharray', '3,3'); });
+    g.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(d3.utcHour.every(W > 640 ? 3 : 6)).tickFormat(fmtTick).tickSize(4)).call(function (ax) { ax.selectAll('text').style('font-size', '7.5pt'); ax.selectAll('path,line').attr('stroke', '#000'); });
+    g.append('g').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(7).tickSize(4)).call(function (ax) { ax.selectAll('text').style('font-size', '7.5pt'); ax.selectAll('path,line').attr('stroke', '#000'); });
+    g.append('g').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(7).tickSize(-(W - m.l - m.r)).tickFormat('')).call(function (ax) { ax.selectAll('line').attr('stroke', '#000').attr('stroke-opacity', 0.08); ax.select('path').remove(); });
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'none').attr('stroke', '#000').attr('stroke-width', 0.8);
+    svg.append('text').attr('transform', 'rotate(-90)').attr('x', -(m.t + (H - m.t - m.b) / 2)).attr('y', 12).attr('text-anchor', 'middle').text(wind ? 'Wind speed (kt)' : 'Temperature (°F)');
+    svg.append('text').attr('x', m.l + (W - m.l - m.r) / 2).attr('y', H - 4).attr('text-anchor', 'middle').text('Valid time (UTC)');
+    var hovPts = [], leg = [];
+    var line = function (k) { return d3.line().defined(function (r) { return r[k] != null; }).x(function (r) { return x(r.t); }).y(function (r) { return y(r[k]); }); };
+    groups.forEach(function (gr) {
+      var R = vnSeries(d, gr.key);
+      g.append('path').datum(R).attr('d', d3.area().x(function (r) { return x(r.t); }).y0(function (r) { return y(r.lo); }).y1(function (r) { return y(r.hi); })).attr('fill', gr.color).attr('fill-opacity', 0.14).attr('stroke', 'none');
+      g.append('path').datum(R).attr('d', line('hrrr')).attr('fill', 'none').attr('stroke', VNC.hrrr).attr('stroke-width', 1).attr('stroke-dasharray', gr.dash || null);
+      g.append('path').datum(R).attr('d', line('det')).attr('fill', 'none').attr('stroke', VNC.det).attr('stroke-width', 1).attr('stroke-dasharray', gr.dash || null);
+      g.append('path').datum(R).attr('d', line('mean')).attr('fill', 'none').attr('stroke', gr.color).attr('stroke-width', 1.2).attr('stroke-dasharray', gr.dash || null);
+      R.forEach(function (r) {
+        if (r.mean != null) g.append('circle').attr('cx', x(r.t)).attr('cy', y(r.mean)).attr('r', 1.8).attr('fill', '#fff').attr('stroke', gr.color).attr('stroke-width', 0.9);
+        [['mean', 'Vernier ensemble mean'], ['det', 'Vernier-Det'], ['hrrr', 'HRRR']].forEach(function (p) { if (r[p[0]] != null) hovPts.push({x: x(r.t), y: y(r[p[0]]), txt: p[1] + ' ' + gr.name + ': ' + r[p[0]].toFixed(1) + (p[0] === 'mean' ? ' (10th–90th: ' + r.lo.toFixed(1) + '–' + r.hi.toFixed(1) + ')' : '') + ' at ' + fmtTick(r.t)}); });
+      });
+      var dash = gr.dash ? ';border-top-style:dashed' : '';
+      leg.push('<span><i style="border-color:' + gr.color + dash + '"></i>Vernier ensemble mean ' + gr.name + '</span>', '<span><i style="border-color:' + VNC.det + dash + '"></i>Vernier-Det ' + gr.name + '</span>', '<span><i style="border-color:' + VNC.hrrr + dash + '"></i>HRRR ' + gr.name + '</span>');
+    });
+    obsS.forEach(function (s) {
+      obs.forEach(function (o) { if (o[s.key] == null) return; g.append('path').attr('d', 'M0,-3.2L3.2,0L0,3.2L-3.2,0Z').attr('transform', 'translate(' + x(o.t) + ',' + y(o[s.key]) + ')').attr('fill', s.color).attr('stroke', 'none'); hovPts.push({x: x(o.t), y: y(o[s.key]), txt: s.name + ': ' + (+o[s.key]).toFixed(1) + ' at ' + fmtTick(o.t)}); });
+      if (obs.some(function (o) { return o[s.key] != null; })) leg.push('<span><i class="diamond" style="background:' + s.color + '"></i>' + s.name + '</span>');
+    });
+    leg.push('<span><i class="sq" style="background:#000;opacity:0.16;border:0"></i>shading: 10th–90th percentile of the ' + d.n_members + ' members</span>');
+    var hov = document.createElement('div'); hov.className = 'wx-hover'; hov.style.display = 'none'; box.style.position = 'relative'; box.appendChild(hov);
+    svg.on('mousemove', function (ev) { var pt = d3.pointer(ev), best = null, bd = 400; hovPts.forEach(function (p) { var q = (p.x - pt[0]) * (p.x - pt[0]) + (p.y - pt[1]) * (p.y - pt[1]); if (q < bd) { bd = q; best = p; } }); if (best) { hov.style.display = 'block'; hov.style.left = Math.min(best.x + 8, W - 240) + 'px'; hov.style.top = Math.max(0, best.y - 22) + 'px'; hov.textContent = best.txt; } else hov.style.display = 'none'; }).on('mouseleave', function () { hov.style.display = 'none'; });
+    $('wx-vnlegend').innerHTML = leg.join('');
+    $('wx-vntitle').textContent = (wind ? '10-m wind' : '2-m temperature and dew point') + ', Vernier at ' + d.station + ', HRRR ' + fmtTime(d.initT) + ' cycle.';
+    $('wx-vncap').innerHTML = '<span class="jn-figno">Fig. 4.</span> ' + (wind ? '10-m wind speed' : '2-m temperature and dew point') + ' at ' + d.station + ' (' + d.name + ') for the WxChallenge day ' + fmtTick(d.dayStart) + '–' + fmtTick(d.dayEnd) +
+      ' from Vernier run on the HRRR cycle of ' + fmtTime(d.initT) + ', at the 100-m pixel nearest the station (' + d.pixel.dist_m + ' m away). Black: mean of the ' + d.n_members + ' Vernier-Prob members, with their 10th–90th percentile shaded; red: Vernier-Det; grey: HRRR interpolated to the same pixel (Vernier&rsquo;s input).' +
+      (wind ? ' Vernier forecasts the wind a station would report at each hour; the strongest report of the day can come between hours.' : '') + (obs.length ? ' Diamonds: METAR observations (IEM ASOS archive).' : '') + ' Values are hourly; dashed vertical lines mark 0600 UTC.';
+  }
+  function drawVNTable() {
+    var d = VN.data, tb = $('wx-vntab').querySelector('tbody'); tb.innerHTML = ''; if (!d) return;
+    var e = d.day.ens, rg = function (q) { return q.p50.toFixed(1) + ' <span class="jn-muted">(' + q.p10.toFixed(0) + '–' + q.p90.toFixed(0) + ')</span>'; };
+    var rows = [['Vernier ensemble: median of the ' + d.n_members + ' members (10th–90th)', rg(e.tmax), rg(e.tmin), rg(e.wmax)],
+                ['Vernier-Det', d.day.det.tmax.toFixed(1), d.day.det.tmin.toFixed(1), d.day.det.wmax.toFixed(1)],
+                ['HRRR at the station (Vernier&rsquo;s input)', d.day.hrrr.tmax.toFixed(1), d.day.hrrr.tmin.toFixed(1), d.day.hrrr.wmax.toFixed(1)]];
+    var now = new Date();
+    if (VN.obs && now > d.dayStart) {
+      var O = VN.obs.filter(function (o) { return o.t > d.dayStart && o.t <= d.dayEnd; });
+      if (O.length) {
+        var f = function (v) { return v == null ? '—' : (+v).toFixed(0); };
+        rows.push(['Observed ' + (now < d.dayEnd ? 'so far' : '(all reports)'), f(d3.max(O, function (o) { return o.t2m; })), f(d3.min(O, function (o) { return o.t2m; })), f(d3.max(O, function (o) { return o.wspd; })),
+                   d3.sum(O.filter(function (o) { return o.t.getUTCMinutes() >= 50; }), function (o) { return o.p01i || 0; }).toFixed(2)]);
+      }
+    }
+    rows.forEach(function (r, i) { var tr = document.createElement('tr'); tr.innerHTML = '<td>' + r[0] + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td><td class="num">' + r[3] + '</td><td class="num">' + (r[4] != null ? r[4] : (i === 0 ? 'not forecast' : '—')) + '</td>'; tb.appendChild(tr); });
+    var isNext = d.dayStart.getTime() === nextDeadline().getTime() + 6 * 3.6e6;
+    $('wx-vntabcap').innerHTML = '<b>Table 4.</b> Vernier for the WxChallenge day ' + fmtTick(d.dayStart) + '–' + fmtTick(d.dayEnd) + (isNext ? ' (the day of the next deadline)' : '') +
+      '. Each member&rsquo;s maximum, minimum and peak wind are taken over its 25 hourly values (0600 to 0600 UTC); the table gives their median and 10th–90th percentiles. Hourly values miss extremes between the hours, so the contest high can run a degree or so above and the low below, and the contest wind (the strongest report of the day) above. Vernier does not forecast precipitation.';
+  }
+  $('wx-vnrun').addEventListener('change', function () { VN.run = this.value; loadVernier(true); });
+  Array.from($('wx-vnsel').querySelectorAll('button')).forEach(function (b) { b.addEventListener('click', function () { VN.chart = this.dataset.chart; Array.from($('wx-vnsel').querySelectorAll('button')).forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); }); drawVN(); }); });
+  var vnRto = null; window.addEventListener('resize', function () { clearTimeout(vnRto); vnRto = setTimeout(drawVN, 300); });
+
   function setStation(icao) {
     var st = findStation(icao); if (!st) { status('wx-status', 'Unknown station "' + icao + '". Use a 4-letter ICAO id of a US ASOS station (e.g. KBOS).', true); return false; }
     S.station = st; $('wx-station').value = st.icao; return true;

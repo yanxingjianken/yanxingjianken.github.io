@@ -1,0 +1,77 @@
+name: Vernier station forecast (06/12/18 UTC HRRR; checked hourly)
+
+# Ai2's Vernier corrects the 3-km HRRR forecast to 100 m using a model trained on station observations.  For each new
+# 06/12/18 UTC HRRR cycle this job forecasts the WxChallenge city for the day after the next 00 UTC deadline
+# (2-m temperature, dew point, 10-m wind; Vernier has no precipitation): Vernier-Det plus a 32-member Vernier-Prob
+# ensemble, on CPU (about 50 min).  The terrain/embedding layers around the station are range-read from Ai2's data
+# release, the weights from huggingface.co/allenai/vernier, HRRR from NOAA's AWS archive.  Results go to vernier/ in
+# the Hugging Face dataset; nothing is committed to this repository.  Secret: HF_TOKEN.
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+    inputs:
+      station:
+        description: "ICAO station (blank = WxChallenge city)"
+        required: false
+        default: ""
+      run:
+        description: "HRRR cycle YYYYMMDDHH, 06/12/18 UTC only (blank = newest complete)"
+        required: false
+        default: ""
+      force:
+        description: "Republish even if already on the Hub (true/false)"
+        required: false
+        default: "false"
+
+concurrency:
+  group: vernier-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      HF_DATASET: yanxingjianken/nh-forecast-6hourly
+      HF_HUB_DISABLE_PROGRESS_BARS: "1"
+      VERNIER_STATION: ${{ github.event.inputs.station }}
+      VERNIER_RUN: ${{ github.event.inputs.run }}
+      VERNIER_MEMBERS: ${{ vars.VERNIER_MEMBERS || '32' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            pipelines/vernier
+            assets/data/asos_stations.json
+            assets/data/wxchallenge_schedule.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: New HRRR cycle for the WxChallenge city?
+        id: plan
+        run: |
+          pip install -q requests pyproj numpy
+          FORCE=""; if [ "${{ github.event.inputs.force }}" = "true" ]; then FORCE="--force"; fi
+          python pipelines/vernier/run_vernier.py --plan $FORCE
+      - name: Install Vernier (CPU)
+        if: steps.plan.outputs.todo == 'true'
+        run: pip install -q -r pipelines/vernier/requirements.txt
+      - name: Download weights
+        if: steps.plan.outputs.todo == 'true'
+        run: |
+          hf download allenai/vernier --include "vernier-det-ops-tau35/*" --local-dir "$RUNNER_TEMP/models"
+          hf download allenai/vernier --include "vernier-prob-hrrr-ops-tau35/*" --local-dir "$RUNNER_TEMP/models"
+          hf download allenai/vernier --include "vernier-prob-global-ops-tau35/*" --local-dir "$RUNNER_TEMP/models"
+          du -sh "$RUNNER_TEMP"/models/*
+      - name: Forecast and publish
+        if: steps.plan.outputs.todo == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          VERNIER_STATION: ${{ steps.plan.outputs.station }}
+          VERNIER_RUN: ${{ steps.plan.outputs.run }}
+          OMP_NUM_THREADS: "4"
+        run: |
+          FORCE=""; if [ "${{ github.event.inputs.force }}" = "true" ]; then FORCE="--force"; fi
+          python -W ignore pipelines/vernier/run_vernier.py --models "$RUNNER_TEMP/models" $FORCE
